@@ -32,12 +32,13 @@ The picture is a new drawing, not a filtered photo. It shares colors, face shape
 | Part | Rule |
 |---|---|
 | Eyes | On two thirds of the head height, wide apart. Heavy upper lashes, almost no lower lid, dark top and bright bottom of the iris, star-shaped light |
-| Face | Two lines that run from the cheeks to a pointed chin. Front locks cover the cheeks |
+| Face | One flowing line per side: fullest just under the eye, turning just below the mouth, then a slight curve to a small round chin tip. *Jaw* flattens the cheeks and widens the chin, *Length* moves the chin down: both look older or more masculine. Front locks cover the cheeks |
 | Nose, mouth | A dot and a short line |
 | Hair | Few large panels that meet at the crown, thin tapered lines, one flat shadow, one band of light |
 | Color | Flat fills with one hard shadow; outlines in a dark version of the fill, not black |
 
 ## Changes
+- **1.3.0**: new face outline without corners, fuller cheeks, longer lower face; *Length* control for the face.
 - **1.2.0**: drawing rebuilt from measured anime proportions; *Sweater* outfit; *Sky* pattern in place of *Gradient*.
 - **1.1.0**: new drawing style (color webtoon), *Jacket* outfit, *Bokeh* pattern in place of *Dots*, painted backgrounds with light.
 - **1.0.0**: first version.
