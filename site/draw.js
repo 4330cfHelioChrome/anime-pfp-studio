@@ -191,7 +191,7 @@ function brow(ctx, o, col, d) {
   pen(ctx, d, [x - 28, y + 4 + m.tilt, x - 8, y - 4, x + 18, y - 4 - m.tilt * 0.4, x + 42, y + 13 - m.tilt * 0.5], w, o.fringe === 'none' ? '#5b4038' : col.hairInk, [0.6, 0]);
 }
 
-function glasses(ctx, o) {
+export function glasses(ctx, o) {
   if (o.glasses === 'none') return;
   const frame = '#33222c', male = isMale(o), g = male ? 0.84 : 1, x = (faceShape(o).eyeX + 3) / g, y = male ? 0 : 3;
   ctx.save();
@@ -474,7 +474,7 @@ function body(ctx, o, col) {
 }
 
 /* ---------- background, 1024 x 1024 ---------- */
-function background(ctx, o) {
+export function background(ctx, o) {
   if (o.background === 'none') return;
   const base = o.backdrop, [L, C, H] = hexToLch(base), rand = random(97);
   const deep = lchToHex([L - 0.13, Math.max(C, 0.02) * 1.35, H]), low = mix(base, '#ffd9dc', 0.7);
