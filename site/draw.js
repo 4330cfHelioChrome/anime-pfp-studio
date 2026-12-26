@@ -1,6 +1,6 @@
 // Draws the character in the look of a Japanese anime key visual.
 // This file has the female character and everything both share; male.js has the male face, hair and body.
-// Construction (units: the head is about 460 high, x = 0 is the middle, the chin is near y = 496):
+// Construction (units: the head is about 460 high, x = 0 is the middle, the chin is near y = 483):
 // - eyes far down, at two thirds of the head, wide apart and about a quarter of the face high
 // - each side of the face is one flowing line: fullest just under the eye, turning just below the mouth,
 //   then a slightly curved run to a small chin with a tiny round tip
@@ -9,10 +9,10 @@
 import { clamp, hexToLch, lchToHex, shift } from './color.js';
 import { EYE, alpha, clipped, ellipse, glow, lerp, linear, mix, multiply, path, pen, random, shape } from './pen.js';
 import { baseOf } from './options.js';
-import { maleBack, maleBody, maleBrow, maleEars, maleEye, maleHair, maleHairShadow, maleLocks, maleMouth, maleNose, maleShape } from './male.js';
+import { maleBack, maleBody, maleBrow, maleEars, maleEye, maleHair, maleHairShadow, maleLocks, maleMouth, maleNose, maleShape, onHead } from './male.js';
 
 const SPAN = 142; // SPAN: unit for hair lengths
-const VIEWS = { female: { size: 630, top: -8 }, male: { size: 640, top: 36 } }; // the visible square
+const VIEWS = { female: { size: 622, top: -8 }, male: { size: 612, top: 50 } }; // the visible square
 const isMale = (o) => o.type === 'male';
 
 /* ---------- colors ---------- */
@@ -38,8 +38,8 @@ function palette(o) {
 // Points of the outline. jaw 0: round cheeks and a small chin, 1: flat cheeks and a wide chin (older or male characters).
 function faceShape(o) {
   if (isMale(o)) return maleShape(o);
-  const w = (123 - 5 * o.jaw) * o.faceWidth, down = 158 * o.faceLength, chin = EYE + down;
-  return { w, chin, cheek: EYE + down * 0.2, turnX: w * (0.71 + 0.02 * o.jaw), turnY: EYE + down * (0.67 + 0.03 * o.jaw), tip: 5 + 15 * o.jaw, bend: 0.2 - 0.08 * o.jaw, reach: 0.5, eyeX: 71 * o.faceWidth, nose: EYE + down * 0.31, mouth: EYE + down * 0.585 };
+  const w = (127 - 5 * o.jaw) * o.faceWidth, down = 145 * o.faceLength, chin = EYE + down;
+  return { w, chin, cheek: EYE + down * 0.2, turnX: w * (0.71 + 0.02 * o.jaw), turnY: EYE + down * (0.67 + 0.03 * o.jaw), tip: 5 + 15 * o.jaw, bend: 0.2 - 0.08 * o.jaw, reach: 0.5, eyeX: 72 * o.faceWidth, nose: EYE + down * 0.31, mouth: EYE + down * 0.585 };
 }
 // The tangents on both sides of every joint are in line, so the outline has no corners.
 const cheeks = (o) => (c) => {
@@ -502,6 +502,14 @@ function background(ctx, o) {
   for (const [x, y, r] of [[78, 200, 22], [160, 96, 13], [946, 330, 20], [872, 150, 12], [60, 470, 10], [968, 560, 12]]) star(x, y, r);
 }
 
+// The male hair adapts to the height of the head.
+function maleLayer(ctx, o, col, paint) {
+  ctx.save();
+  onHead(ctx, o);
+  paint(ctx, o, col);
+  ctx.restore();
+}
+
 export function draw(ctx, character, size = 1024) {
   const o = { ...baseOf(character.type), ...character }, s = hairShape(o), col = palette(o), view = VIEWS[isMale(o) ? 'male' : 'female'], k = 1024 / view.size;
   const male = isMale(o), face = faceShape(o), hair = o.fringe !== 'none';
@@ -514,9 +522,9 @@ export function draw(ctx, character, size = 1024) {
   ctx.scale(k, k);
 
   if (male) {
-    if (hair) maleBack(ctx, o, col);
+    if (hair) maleLayer(ctx, o, col, maleBack);
     maleBody(ctx, o, col, face, (c) => hexToLch(c)[0], shift);
-    if (hair) maleLocks(ctx, o, col);
+    if (hair) maleLayer(ctx, o, col, maleLocks);
     maleEars(ctx, col, face);
   } else {
     backHair(ctx, o, s, col);
@@ -534,7 +542,7 @@ export function draw(ctx, character, size = 1024) {
   const closed = (d) => o.expression === 'happy' || (o.expression === 'wink' && d === 1);
   const eyes = (overlay) => { for (const d of [-1, 1]) { eye(ctx, o, col, d, closed(d), overlay); brow(ctx, o, col, d); } };
   eyes(false);
-  if (male && hair) maleHair(ctx, o, col);
+  if (male && hair) maleLayer(ctx, o, col, maleHair);
   else if (hair) { dome(ctx, o, s, col); looseHair(ctx, o, s, col); frontHair(ctx, o, s, col); }
   // anime habit: lashes and brows shine through the hair
   ctx.save();
