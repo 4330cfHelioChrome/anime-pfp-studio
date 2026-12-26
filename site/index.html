@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anime PFP Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Turn a front-facing photo into an anime-style profile picture. Plain calculation in your browser: no AI, no upload.">
+<meta name="theme-color" content="#0f1114">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="mast">
+  <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 20V14C5 8 10 4 16 4s11 4 11 10v6l-4-7-3 4-4-6-4 6-3-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><g fill="currentColor"><ellipse cx="11.5" cy="22" rx="2" ry="3.2"/><ellipse cx="20.5" cy="22" rx="2" ry="3.2"/></g></svg>Anime PFP Studio</h1>
+  <button type="button" class="btn" id="open">Open photo</button>
+  <button type="button" class="btn go" id="save">Save PNG</button>
+  <span class="grow"></span>
+  <a class="btn ghost" href="https://github.com/4330cfHelioChrome/anime-pfp-studio">GitHub ↗</a>
+</header>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+
+<nav class="tabs" id="tabs" aria-label="Panels">
+  <button type="button" data-pane="photo" aria-pressed="true">Photo</button>
+  <button type="button" data-pane="portrait" aria-pressed="false">Portrait</button>
+  <button type="button" data-pane="props" aria-pressed="false">Properties</button>
+</nav>
+
+<main class="studio" id="studio" data-pane="photo">
+  <section class="pane" data-name="photo" aria-label="Photo">
+    <h2 class="tab">Photo</h2>
+    <div class="body">
+      <div class="stage" id="drop">
+        <canvas id="photo" width="640" height="640" tabindex="0" aria-label="Photo with four points: two eyes, mouth and chin. Press P for the next point and use the arrow keys to move it."></canvas>
+        <button type="button" class="empty" id="empty"><b>Drop a photo here</b><span>or click to choose a JPG, PNG or WebP</span></button>
+      </div>
+      <div class="rows" id="align" hidden>
+        <label>Zoom<input type="range" id="zoom" min="1" max="6" step="0.01"></label>
+        <label>Rotate<input type="range" id="rotate" min="-30" max="30" step="0.5"></label>
+        <p class="dim">Drag the photo until the face fits the guide. Then drag the four points onto the eyes, mouth and chin.</p>
+        <div class="line"><button type="button" class="btn ghost" id="realign">Reset alignment</button></div>
+      </div>
+      <h3>Photo format</h3>
+      <ul class="format">
+        <li>One person, facing the camera</li>
+        <li>Plain background in another color than the hair</li>
+        <li>Eyes visible, whole hair in the frame</li>
+        <li>Even light, no hat or sunglasses</li>
+      </ul>
+      <h3>Check</h3>
+      <ul class="checks" id="checks" aria-live="polite"></ul>
+    </div>
+  </section>
+
+  <section class="pane" data-name="portrait" aria-label="Portrait">
+    <h2 class="tab">Portrait</h2>
+    <div class="body">
+      <div class="line tools">
+        <div class="seg" id="crop" role="group" aria-label="Preview shape"><button type="button" data-v="square" aria-pressed="true">Square</button><button type="button" data-v="circle" aria-pressed="false">Circle</button></div>
+        <button type="button" class="btn ghost" id="random">Random</button>
+        <button type="button" class="btn ghost" id="reset">Reset</button>
+      </div>
+      <div class="stage view" id="view"><canvas id="portrait" width="1024" height="1024" role="img" aria-label="Anime portrait"></canvas></div>
+    </div>
+  </section>
+
+  <section class="pane" data-name="props" aria-label="Properties">
+    <h2 class="tab">Properties</h2>
+    <div class="body flush" id="props"></div>
+  </section>
+</main>
+
+<footer><span id="status" role="status">Open a photo, or edit the example character.</span><span class="grow"></span><span class="dim">No AI. Photos stay on your device.</span></footer>
+</body>
+</html>
