@@ -41,13 +41,14 @@ The male character has its own construction. The unit is the distance from the e
 
 | Part | Rule |
 |---|---|
-| Face | Half width 0.6, tapering from the cheek, turn beside the mouth, then about 45 degrees to a blunt chin |
-| Eyes | 0.32 from the middle, about twice as wide as high, one lash line; thick flat brows close above |
+| Face | Half width 0.7, tapering from the cheek, turn beside the mouth, then about 40 degrees to a blunt chin |
+| Eyes | 0.37 from the middle, about twice as wide as high, one lash line; thick flat brows close above |
 | Nose, mouth | Nose tip at 0.5 with a shadow on one side; mouth at 0.66, wider than the nose |
-| Hair | One smooth mass, 1.45 above the eye line, with few flicks. The fringe falls from the part and ends in blades. Ears stay visible |
+| Hair | One smooth mass, 1.55 above the eye line, with few flicks. The fringe falls from the part and ends in blades. Ears stay visible |
 | Body | Neck almost as wide as the jaw, sloping into broad shoulders |
 
 ## Changes
+- **1.5.1**: shorter and wider faces for both characters.
 - **1.5.0**: male character rebuilt: face, eyes, nose, mouth, ears, hair and body.
 - **1.4.0**: male character (*Properties > Character > Type*); the GitHub link is an icon in the footer.
 - **1.3.0**: new face outline without corners, fuller cheeks, longer lower face; *Length* control for the face.
