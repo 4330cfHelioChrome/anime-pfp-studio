@@ -6,7 +6,8 @@ export const DEFAULTS = Object.freeze({
   clothes: '#f7f6fb',
   backdrop: '#a9c4ec',
   faceWidth: 1, // 1 = average
-  jaw: 0.3, // 0 pointed, 1 square
+  faceLength: 1, // eye line to chin; longer looks older
+  jaw: 0.15, // 0 pointed, 1 square
   eyeShape: 'round',
   eyeSize: 1,
   expression: 'smile',
@@ -32,6 +33,7 @@ export const CHOICES = Object.freeze({
 
 export const LIMITS = Object.freeze({
   faceWidth: [0.9, 1.1],
+  faceLength: [0.9, 1.15],
   jaw: [0, 1],
   eyeSize: [0.8, 1.2],
   hairTop: [1, 1.5],
