@@ -1,16 +1,16 @@
 // The male character, drawn on its own construction. All lengths follow from "down", eye line to chin = 1:
-// - face: half width 0.6, tapering from the cheek, turn beside the mouth, then 45 degrees to a blunt chin
-// - eyes 0.32 from the middle, twice as wide as high, flat; thick brows close above them
+// - face: half width 0.7, tapering from the cheek, turn beside the mouth, then about 40 degrees to a blunt chin
+// - eyes 0.37 from the middle, twice as wide as high, flat; thick brows close above them
 // - nose tip at 0.5 with a shadow on one side, mouth at 0.65, ears from the brow to the nose
-// - hair: smooth round mass, 1.45 above the eye line, few flicks; the fringe is one mass with pointed ends
+// - hair: smooth round mass, 1.55 above the eye line, few flicks; the fringe is one mass with pointed ends
 // - neck almost as wide as the jaw, sloping into broad shoulders
 import { EYE, alpha, clipped, ellipse, lerp, mix, multiply, path, pen, shape } from './pen.js';
 
 export function maleShape(o) {
-  const w = 108 * o.faceWidth, down = 178 * o.faceLength;
+  const w = 113 * o.faceWidth, down = 157 * o.faceLength;
   return {
     w, down, chin: EYE + down, cheek: EYE + down * 0.12, turnX: w * (0.7 + 0.08 * o.jaw), turnY: EYE + down * (0.64 + 0.04 * o.jaw), tip: 11 + 10 * o.jaw,
-    bend: 0.26, reach: 0.5, nose: EYE + down * 0.5, mouth: EYE + down * 0.66, eyeX: 57 * o.faceWidth,
+    bend: 0.26, reach: 0.5, nose: EYE + down * 0.5, mouth: EYE + down * 0.66, eyeX: 59 * o.faceWidth,
   };
 }
 
@@ -96,7 +96,12 @@ export function maleMouth(ctx, o, col, f) {
 }
 
 /* ---------- hair ---------- */
-export const maleTop = (o) => EYE - 260 * (0.7 + (0.3 * o.hairTop) / 1.15);
+const maleTop = () => EYE - 260; // the hair is drawn at this height and stretched to its real one
+export function onHead(ctx, o) {
+  const k = 0.94 * (0.7 + (0.3 * o.hairTop) / 1.15);
+  ctx.translate(0, EYE * (1 - k));
+  ctx.scale(1, k);
+}
 const longer = (o) => Math.max(0, o.hairLength - 0.4);
 
 // The fringe: where the hair parts, and for each side the ends and the gaps between them, from the part to the temple.
@@ -196,6 +201,7 @@ export function maleLocks(ctx, o, col) {
 
 export function maleHairShadow(ctx, o, col) {
   const t = maleTop(o), { part, sides } = fringe(o);
+  onHead(ctx, o);
   ctx.translate(3, 9);
   path(ctx, mass(o), { fill: col.skinShade });
   for (const s of sides) path(ctx, fringeShape(o, s, part, t), { fill: col.skinShade });
