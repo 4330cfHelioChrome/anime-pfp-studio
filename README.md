@@ -24,9 +24,13 @@ Keyboard: focus the photo, press `P` for the next point, move it with the arrow 
 1. The background is found by spreading inward from the edges of the photo.
 2. Median colors are read at places given by the four points: skin, hair, eyes, clothes.
 3. Face width, jaw, fringe, and the height, sides and length of the hair are measured.
-4. A new character is drawn from these values.
+4. A new character is drawn from these values in a color webtoon style: slim face, layered hair strands, violet shadows, soft light.
 
 The picture is a new drawing, not a filtered photo. It shares colors, face shape and hair with the photo; it is not an exact likeness. Expression, eye shape, glasses and outfit are not read from the photo: choose them by hand.
+
+## Changes
+- **1.1.0**: new drawing style (color webtoon), *Jacket* outfit, *Bokeh* pattern in place of *Dots*, painted backgrounds with light.
+- **1.0.0**: first version.
 
 ## Files
 | File | Job |
