@@ -219,7 +219,7 @@ addEventListener('paste', (e) => load([...e.clipboardData.files].find((f) => f.t
 
 /* ---------- properties ---------- */
 const GROUPS = {
-  Face: { skin: 'Skin', faceWidth: 'Width', jaw: 'Jaw', blush: 'Blush' },
+  Face: { skin: 'Skin', faceWidth: 'Width', faceLength: 'Length', jaw: 'Jaw', blush: 'Blush' },
   Eyes: { eyes: 'Color', eyeShape: 'Shape', eyeSize: 'Size', expression: 'Expression', glasses: 'Glasses' },
   Hair: { hair: 'Color', fringe: 'Fringe', hairLength: 'Length', hairTop: 'Height', hairLeft: 'Left side', hairRight: 'Right side' },
   Clothes: { clothes: 'Color', outfit: 'Outfit' },
