@@ -1,1 +1,56 @@
-# anime-pfp-studio
+# Anime PFP Studio
+
+Turn a front-facing photo into an anime-style profile picture. Plain calculation in your browser: no AI, no upload.
+
+Live: https://4330cfheliochrome.github.io/anime-pfp-studio/
+
+## Photo format
+- One person, facing the camera
+- Plain background in another color than the hair
+- Eyes visible, whole hair in the frame
+- Even light, no hat or sunglasses
+- JPG, PNG or WebP
+
+## Use
+1. Open, drop or paste a photo.
+2. Drag and zoom it until the face fits the guide.
+3. Drag the four points onto the eyes, mouth and chin.
+4. Correct colors and shapes under Properties. A green dot marks values changed by hand.
+5. **Save PNG** (1024 x 1024). The *Transparent* pattern saves it without a background.
+
+Keyboard: focus the photo, press `P` for the next point, move it with the arrow keys (`Shift`: larger steps).
+
+## How it works
+1. The background is found by spreading inward from the edges of the photo.
+2. Median colors are read at places given by the four points: skin, hair, eyes, clothes.
+3. Face width, jaw, fringe, and the height, sides and length of the hair are measured.
+4. A new character is drawn from these values.
+
+The picture is a new drawing, not a filtered photo. It shares colors, face shape and hair with the photo; it is not an exact likeness. Expression, eye shape, glasses and outfit are not read from the photo: choose them by hand.
+
+## Files
+| File | Job |
+|---|---|
+| `site/measure.js` | reads the photo |
+| `site/draw.js` | draws the character |
+| `site/options.js` | default character, choices and limits |
+| `site/color.js` | color conversion |
+| `site/app.js`, `site/index.html`, `site/style.css` | the page |
+
+No libraries. The font is IBM Plex Sans (SIL Open Font License, `site/fonts/`).
+
+## Run locally
+```bash
+python3 -m http.server -d site
+```
+Then open http://localhost:8000.
+
+## Test
+Requires Node.js 22 or later.
+```bash
+npm test
+```
+
+## Deploy
+Pushing to `main` runs the tests and publishes `site/` with GitHub Actions.
+One-time setup: repository **Settings > Pages > Build and deployment > Source: GitHub Actions**.
