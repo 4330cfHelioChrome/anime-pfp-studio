@@ -24,11 +24,21 @@ Keyboard: focus the photo, press `P` for the next point, move it with the arrow 
 1. The background is found by spreading inward from the edges of the photo.
 2. Median colors are read at places given by the four points: skin, hair, eyes, clothes.
 3. Face width, jaw, fringe, and the height, sides and length of the hair are measured.
-4. A new character is drawn from these values in a color webtoon style: slim face, layered hair strands, violet shadows, soft light.
+4. A new character is drawn from these values in the style of a Japanese anime key visual.
 
 The picture is a new drawing, not a filtered photo. It shares colors, face shape and hair with the photo; it is not an exact likeness. Expression, eye shape, glasses and outfit are not read from the photo: choose them by hand.
 
+## Drawing rules
+| Part | Rule |
+|---|---|
+| Eyes | On two thirds of the head height, wide apart. Heavy upper lashes, almost no lower lid, dark top and bright bottom of the iris, star-shaped light |
+| Face | Two lines that run from the cheeks to a pointed chin. Front locks cover the cheeks |
+| Nose, mouth | A dot and a short line |
+| Hair | Few large panels that meet at the crown, thin tapered lines, one flat shadow, one band of light |
+| Color | Flat fills with one hard shadow; outlines in a dark version of the fill, not black |
+
 ## Changes
+- **1.2.0**: drawing rebuilt from measured anime proportions; *Sweater* outfit; *Sky* pattern in place of *Gradient*.
 - **1.1.0**: new drawing style (color webtoon), *Jacket* outfit, *Bokeh* pattern in place of *Dots*, painted backgrounds with light.
 - **1.0.0**: first version.
 
