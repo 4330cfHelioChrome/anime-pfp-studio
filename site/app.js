@@ -1,5 +1,6 @@
 import { draw } from './draw.js';
 import { GUIDE, measure } from './measure.js';
+import { cutOf, isPainted, loadPart, paint } from './paint.js';
 import { CHOICES, DEFAULTS, LIMITS, baseOf } from './options.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,8 +15,8 @@ let points = structuredClone(GUIDE);
 let active = 0; // point moved by the arrow keys
 let measured = {}, edits = {};
 
-const character = () => ({ ...baseOf(edits.type), ...measured, ...edits });
-const keepType = () => (edits.type ? { type: edits.type } : {}); // a reset or a new photo keeps female / male
+const character = () => { const o = { ...baseOf(edits.type), ...measured, ...edits }; return { ...o, hairCut: cutOf(o), ...(isPainted(o) && o.expression === 'wink' ? { expression: 'happy' } : {}) }; }; // no painted wink
+const keepType = () => Object.fromEntries(['type', 'style'].filter((k) => edits[k]).map((k) => [k, edits[k]])); // kept by a reset and a new photo
 const status = (text) => { $('status').textContent = text; };
 
 /* ---------- portrait ---------- */
@@ -23,7 +24,20 @@ let queued = false;
 function redraw() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; draw($('portrait').getContext('2d'), character()); });
+  requestAnimationFrame(() => { queued = false; render(); });
+}
+let job = 0;
+async function render() {
+  const id = ++job, o = character(), ctx = $('portrait').getContext('2d');
+  if (!isPainted(o)) return draw(ctx, o);
+  try {
+    const part = await loadPart(o.hairCut);
+    if (id === job) paint(ctx, o, part);
+  } catch {
+    if (id !== job) return;
+    draw(ctx, o);
+    status('The painted portrait could not be loaded; this is the drawn style.');
+  }
 }
 
 /* ---------- photo ---------- */
@@ -220,13 +234,14 @@ addEventListener('paste', (e) => load([...e.clipboardData.files].find((f) => f.t
 
 /* ---------- properties ---------- */
 const GROUPS = {
-  Character: { type: 'Type' },
+  Character: { type: 'Type', style: 'Style' },
   Face: { skin: 'Skin', faceWidth: 'Width', faceLength: 'Length', jaw: 'Jaw', blush: 'Blush' },
   Eyes: { eyes: 'Color', eyeShape: 'Shape', eyeSize: 'Size', expression: 'Expression', glasses: 'Glasses' },
-  Hair: { hair: 'Color', fringe: 'Fringe', hairLength: 'Length', hairTop: 'Height', hairLeft: 'Left side', hairRight: 'Right side' },
+  Hair: { hair: 'Color', hairCut: 'Cut', fringe: 'Fringe', hairLength: 'Length', hairTop: 'Height', hairLeft: 'Left side', hairRight: 'Right side' },
   Clothes: { clothes: 'Color', outfit: 'Outfit' },
   Background: { backdrop: 'Color', background: 'Pattern' },
 };
+const DRAWN_ONLY = ['faceLength', 'jaw', 'fringe', 'hairLength', 'hairTop', 'hairLeft', 'hairRight', 'outfit'];
 const fields = {};
 function buildFields() {
   for (const [title, list] of Object.entries(GROUPS)) {
@@ -261,7 +276,11 @@ function buildFields() {
   }
 }
 function syncFields() {
-  const now = character();
+  const now = character(), painted = isPainted(now);
+  for (const key of DRAWN_ONLY) fields[key].label.hidden = painted;
+  fields.hairCut.label.hidden = !painted;
+  fields.style.label.hidden = now.type === 'male';
+  fields.expression.input.querySelector('[value=wink]').hidden = painted;
   for (const [key, { label, input, output }] of Object.entries(fields)) {
     if (input.type === 'checkbox') input.checked = now[key]; else input.value = now[key];
     if (output) output.value = LIMITS[key] ? now[key].toFixed(2) : now[key];
@@ -284,8 +303,8 @@ $('crop').addEventListener('click', (e) => {
   for (const b of $('crop').children) b.setAttribute('aria-pressed', b.dataset.v === v);
   $('view').classList.toggle('circle', v === 'circle');
 });
-$('save').addEventListener('click', () => {
-  draw($('portrait').getContext('2d'), character());
+$('save').addEventListener('click', async () => {
+  await render();
   $('portrait').toBlob((blob) => {
     if (!blob) return status('The image could not be saved.');
     const a = document.createElement('a');
