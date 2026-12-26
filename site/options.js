@@ -1,9 +1,9 @@
 // The character: every value that the drawing reads. Lengths are relative to the face, so photos of any size give the same scale.
 export const DEFAULTS = Object.freeze({
-  skin: '#f4cfb8',
-  hair: '#4d5f9c',
+  skin: '#fbe3d8',
+  hair: '#3a3560',
   eyes: '#3f86c9',
-  clothes: '#39404f',
+  clothes: '#2e3148',
   backdrop: '#a9c6e6',
   faceWidth: 1, // 1 = average
   jaw: 0.45, // 0 pointed, 1 square
@@ -12,12 +12,12 @@ export const DEFAULTS = Object.freeze({
   expression: 'smile',
   blush: true,
   glasses: 'none',
-  fringe: 'full',
+  fringe: 'right',
   hairTop: 1.15, // eye line to top of the hair, in face heights
   hairLeft: 1.22, // center to outer edge of the hair, in half face widths
   hairRight: 1.22,
   hairLength: 0.55, // eye line to lower end of the hair, in face heights
-  outfit: 'hoodie',
+  outfit: 'jacket',
   background: 'halo',
 });
 
@@ -26,8 +26,8 @@ export const CHOICES = Object.freeze({
   expression: { smile: 'Smile', neutral: 'Neutral', happy: 'Happy', serious: 'Serious', surprised: 'Surprised', wink: 'Wink' },
   glasses: { none: 'None', round: 'Round', square: 'Square' },
   fringe: { full: 'Full', left: 'Swept left', right: 'Swept right', parted: 'Parted', up: 'Swept up', none: 'No hair' },
-  outfit: { hoodie: 'Hoodie', shirt: 'Shirt', tee: 'T-shirt' },
-  background: { halo: 'Halo', gradient: 'Gradient', rays: 'Rays', dots: 'Dots', plain: 'Plain', none: 'Transparent' },
+  outfit: { jacket: 'Jacket', hoodie: 'Hoodie', shirt: 'Shirt', tee: 'T-shirt' },
+  background: { halo: 'Halo', gradient: 'Gradient', rays: 'Rays', dots: 'Bokeh', plain: 'Plain', none: 'Transparent' },
 });
 
 export const LIMITS = Object.freeze({
