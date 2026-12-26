@@ -1,6 +1,7 @@
 // The character: every value that the drawing reads. Lengths are relative to the face, so photos of any size give the same scale.
 export const DEFAULTS = Object.freeze({
   type: 'female',
+  style: 'painted',
   skin: '#fdeae3',
   hair: '#f4c3cf',
   eyes: '#3f9f78',
@@ -27,6 +28,7 @@ export const DEFAULTS = Object.freeze({
 const MALE = Object.freeze({
   ...DEFAULTS,
   type: 'male',
+  style: 'drawn',
   hair: '#4d3d3a',
   eyes: '#c2553a',
   clothes: '#2f3550',
@@ -44,6 +46,8 @@ export const baseOf = (type) => (type === 'male' ? MALE : DEFAULTS);
 
 export const CHOICES = Object.freeze({
   type: { female: 'Female', male: 'Male' },
+  style: { painted: 'Painted', drawn: 'Drawn' },
+  hairCut: { long: 'Long', bob: 'Bob' }, // painted style
   eyeShape: { round: 'Round', sharp: 'Sharp', droopy: 'Droopy', narrow: 'Narrow' },
   expression: { smile: 'Smile', neutral: 'Neutral', happy: 'Happy', serious: 'Serious', surprised: 'Surprised', wink: 'Wink' },
   glasses: { none: 'None', round: 'Round', square: 'Square' },
