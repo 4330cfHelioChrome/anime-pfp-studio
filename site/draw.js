@@ -1,4 +1,5 @@
 // Draws the character in the look of a Japanese anime key visual.
+// This file has the female character and everything both share; male.js has the male face and short hair.
 // Construction (units: the head is about 460 high, x = 0 is the middle, the chin is near y = 496):
 // - eyes far down, at two thirds of the head, wide apart and about a quarter of the face high
 // - each side of the face is one flowing line: fullest just under the eye, turning just below the mouth,
@@ -6,73 +7,13 @@
 // - the nose is a dot, the mouth a short line
 // - hair is a few large smooth panels with thin tapered lines, one flat shadow and one band of light
 import { clamp, hexToLch, lchToHex, shift } from './color.js';
-import { DEFAULTS } from './options.js';
+import { EYE, alpha, clipped, ellipse, glow, lerp, linear, mix, multiply, path, pen, random, shape } from './pen.js';
+import { baseOf } from './options.js';
+import { maleBack, maleBrow, maleEye, maleHair, maleHairShadow, maleMouth, maleNose, maleShape } from './male.js';
 
-const EYE = 338, SPAN = 142; // SPAN: unit for hair lengths
-const VIEW = { size: 630, top: -8 }; // the visible square
-
-/* ---------- helpers ---------- */
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const toHex = (rgb) => '#' + rgb.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
-const mix = (a, b, t) => { const p = channels(a), q = channels(b); return toHex(p.map((v, i) => v + (q[i] - v) * t)); };
-const multiply = (a, b) => { const p = channels(a), q = channels(b); return toHex(p.map((v, i) => (v * q[i]) / 255)); };
-const alpha = (hex, a) => hex + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0');
-const lerp = (a, b, t) => a + (b - a) * t;
-const random = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; // same picture every time
-
-function path(ctx, build, { fill, stroke, width = 1.7 } = {}) {
-  ctx.beginPath();
-  build(ctx);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
-}
-function clipped(ctx, build, paint) {
-  ctx.save();
-  ctx.beginPath();
-  build(ctx);
-  ctx.clip();
-  paint();
-  ctx.restore();
-}
-function linear(ctx, x0, y0, x1, y1, ...stops) {
-  const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  stops.forEach((c, i) => (Array.isArray(c) ? g.addColorStop(...c) : g.addColorStop(i / (stops.length - 1), c)));
-  return g;
-}
-function glow(ctx, x, y, r, color, a, squash = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, squash);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, alpha(color, a));
-  g.addColorStop(0.5, alpha(color, a * 0.45));
-  g.addColorStop(1, alpha(color, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(-r, -r, 2 * r, 2 * r);
-  ctx.restore();
-}
-const ellipse = (x, y, rx, ry, turn = 0) => (c) => c.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
-// Closed or open path from numbers, mirrored for d = -1: 2 numbers = line, 4 = quadratic, 6 = cubic curve.
-const shape = (d, start, ...parts) => (c) => {
-  c.moveTo(d * start[0], start[1]);
-  for (const p of parts) {
-    const q = p.map((v, i) => (i % 2 ? v : d * v));
-    if (q.length === 2) c.lineTo(...q); else if (q.length === 4) c.quadraticCurveTo(...q); else c.bezierCurveTo(...q);
-  }
-};
-// Pen line along a cubic curve: full in the middle, thin at the ends.
-function pen(ctx, d, [x0, y0, x1, y1, x2, y2, x3, y3], width, color, taper = [0, 0]) {
-  const n = 16, left = [], right = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, s = 1 - t;
-    const x = s ** 3 * x0 + 3 * s * s * t * x1 + 3 * s * t * t * x2 + t ** 3 * x3, y = s ** 3 * y0 + 3 * s * s * t * y1 + 3 * s * t * t * y2 + t ** 3 * y3;
-    const vx = 3 * s * s * (x1 - x0) + 6 * s * t * (x2 - x1) + 3 * t * t * (x3 - x2), vy = 3 * s * s * (y1 - y0) + 6 * s * t * (y2 - y1) + 3 * t * t * (y3 - y2);
-    const m = Math.hypot(vx, vy) || 1, w = (width / 2) * Math.max(Math.sin(Math.PI * t), t < 0.5 ? taper[0] : taper[1]);
-    left.push([d * (x - (vy / m) * w), y + (vx / m) * w]);
-    right.push([d * (x + (vy / m) * w), y - (vx / m) * w]);
-  }
-  path(ctx, (c) => { c.moveTo(...left[0]); for (const p of [...left.slice(1), ...right.reverse()]) c.lineTo(...p); c.closePath(); }, { fill: color });
-}
+const SPAN = 142; // SPAN: unit for hair lengths
+const VIEWS = { female: { size: 630, top: -8 }, male: { size: 640, top: 22 } }; // the visible square
+const isMale = (o) => o.type === 'male';
 
 /* ---------- colors ---------- */
 function palette(o) {
@@ -96,15 +37,16 @@ function palette(o) {
 /* ---------- face ---------- */
 // Points of the outline. jaw 0: round cheeks and a small chin, 1: flat cheeks and a wide chin (older or male characters).
 function faceShape(o) {
+  if (isMale(o)) return maleShape(o);
   const w = (123 - 5 * o.jaw) * o.faceWidth, down = 158 * o.faceLength, chin = EYE + down;
-  return { w, chin, cheek: EYE + down * 0.2, turnX: w * (0.71 + 0.02 * o.jaw), turnY: EYE + down * (0.67 + 0.03 * o.jaw), tip: 5 + 15 * o.jaw, nose: EYE + down * 0.31, mouth: EYE + down * 0.585 };
+  return { w, chin, cheek: EYE + down * 0.2, turnX: w * (0.71 + 0.02 * o.jaw), turnY: EYE + down * (0.67 + 0.03 * o.jaw), tip: 5 + 15 * o.jaw, bend: 0.2 - 0.08 * o.jaw, reach: 0.5, eyeX: 71 * o.faceWidth, nose: EYE + down * 0.31, mouth: EYE + down * 0.585 };
 }
 // The tangents on both sides of every joint are in line, so the outline has no corners.
 const cheeks = (o) => (c) => {
-  const { w, chin, cheek, turnX: x, turnY: y, tip } = faceShape(o);
+  const { w, chin, cheek, turnX: x, turnY: y, tip, bend, reach } = faceShape(o);
   const run = [x - tip, chin - 2 - y], n = Math.hypot(...run), dx = run[0] / n, dy = run[1] / n; // direction of the long line
-  const turn = Math.atan2(dy, dx) + 0.2 - 0.08 * o.jaw, tx = Math.cos(turn), ty = Math.sin(turn); // steeper than the run, so it bulges slightly
-  const up = (y - cheek) * 0.5, on = n * 0.36;
+  const turn = Math.atan2(dy, dx) + bend, tx = Math.cos(turn), ty = Math.sin(turn); // steeper than the run, so it bulges slightly
+  const up = (y - cheek) * reach, on = n * 0.36;
   const side = (d, back) => {
     const pts = [[w, cheek], [w * 1.004, cheek + (y - cheek) * 0.5], [x + tx * up, y - ty * up], [x, y], [x - tx * on, y + ty * on], [tip + dx * 22, chin - 2 - dy * 20], [tip, chin - 2]].map(([a, b]) => [d * a, b]);
     if (back) pts.reverse();
@@ -119,11 +61,11 @@ const cheeks = (o) => (c) => {
   side(1, true);
   c.bezierCurveTo(w * 0.996, cheek - 26, w * 0.985, 300, w * 0.985, 250);
 };
-const facePath = (o) => (c) => { cheeks(o)(c); c.bezierCurveTo(120 * o.faceWidth, 40, -120 * o.faceWidth, 40, -121 * o.faceWidth, 250); c.closePath(); };
+const facePath = (o) => (c) => { const { w } = faceShape(o); cheeks(o)(c); c.bezierCurveTo(w * 0.975, 40, -w * 0.975, 40, -w * 0.985, 250); c.closePath(); };
 
 function ears(ctx, o, col) {
   for (const d of [-1, 1]) {
-    const x = 119 * o.faceWidth;
+    const x = faceShape(o).w - 4;
     path(ctx, shape(d, [x - 6, 330], [x + 20, 312, x + 24, 340, x + 16, 372], [x + 12, 398, x + 2, 408, x - 10, 402]), { fill: col.skin, stroke: col.ink });
     path(ctx, shape(d, [x + 1, 344], [x + 16, 334, x + 14, 356, x + 5, 380], [x + 6, 362, x + 1, 344]), { fill: col.skinDeep });
   }
@@ -134,10 +76,11 @@ function skinDetails(ctx, o, col) {
   if (o.blush) {
     const [L, C] = hexToLch(o.skin), tint = lchToHex(L > 0.65 ? [L - 0.1, C + 0.085, 0.3] : [L + 0.03, C + 0.05, 0.42]);
     for (const d of [-1, 1]) {
-      glow(ctx, d * 76 * o.faceWidth, 385, 44, tint, 0.62, 0.5);
-      for (let i = 0; i < 6; i++) { const x = 56 + i * 7.5; pen(ctx, d, [x, 378 + (i % 2) * 2, x, 382, x - 1, 386, x - 1.5, 391 - (i % 3)], 0.8, alpha(multiply(tint, '#d99a9c'), 0.75), [0.4, 0]); }
+      glow(ctx, d * (faceShape(o).eyeX + 5), isMale(o) ? 380 : 385, 44, tint, 0.62, 0.5);
+      if (!isMale(o)) for (let i = 0; i < 6; i++) { const x = 56 + i * 7.5; pen(ctx, d, [x, 378 + (i % 2) * 2, x, 382, x - 1, 386, x - 1.5, 391 - (i % 3)], 0.8, alpha(multiply(tint, '#d99a9c'), 0.75), [0.4, 0]); }
     }
   }
+  if (isMale(o)) return maleNose(ctx, col, faceShape(o));
   // nose: a spot of light and a dot
   path(ctx, ellipse(2, 377 + n, 3.4, 2.4), { fill: alpha('#ffffff', hexToLch(o.skin)[0] > 0.6 ? 0.9 : 0.3) });
   pen(ctx, 1, [-1.6, 385 + n, -2.4, 387 + n, -2.2, 388.5 + n, -0.6, 389.6 + n], 1.5, col.ink, [0.4, 0]);
@@ -153,6 +96,7 @@ const EXPRESSIONS = { // open: eye opening, brow: height, tilt: inner end down (
 };
 
 function mouth(ctx, o, col) {
+  if (isMale(o)) return maleMouth(ctx, o, col, faceShape(o));
   const y = faceShape(o).mouth, ink = mix(col.ink, '#7a2f3c', 0.25);
   const open = (w, h) => {
     const build = shape(1, [-w, y - 4], [-w * 0.4, y - 1, w * 0.4, y - 1, w, y - 4], [w * 0.8, y + h * 0.7, w * 0.3, y + h, 0, y + h], [-w * 0.3, y + h, -w * 0.8, y + h * 0.7, -w, y - 4]);
@@ -175,6 +119,7 @@ const EYES = { // h: opening, lift: outer corner, iris: size, lid: how far the l
   narrow: { h: 0.66, lift: 2, iris: 0.88 },
 };
 function eye(ctx, o, col, d, closed, overlay) {
+  if (isMale(o)) return maleEye(ctx, o, col, d, faceShape(o), EXPRESSIONS[o.expression], closed, overlay, iris);
   const e = EYES[o.eyeShape], h = e.h * (EXPRESSIONS[o.expression].open || 1), k = o.eyeSize;
   ctx.save();
   ctx.translate(d * 71 * o.faceWidth, EYE + 30 * k);
@@ -194,7 +139,7 @@ function eye(ctx, o, col, d, closed, overlay) {
     path(ctx, white, { fill: '#ffffff' });
     clipped(ctx, white, () => {
       path(ctx, shape(d, [-40, -50], [60, -50], [60, -4], [20, top + 14, -10, top + 14, -40, 2]), { fill: '#d5d6ea' });
-      iris(ctx, o, e.iris, d);
+      iris(ctx, o, e.iris);
     });
     // lower lid: only a hint
     pen(ctx, d, [-13, low - 0.5, -4, low + 2, 8, low + 2.4, 19, low + 0.4], 1.5, alpha(col.lash, 0.85));
@@ -209,7 +154,7 @@ function eye(ctx, o, col, d, closed, overlay) {
   ctx.restore();
 }
 
-function iris(ctx, o, size, d) {
+function iris(ctx, o, size, calm = false) { // calm: fewer lights
   const [L, C, H] = hexToLch(o.eyes), rx = 27.5 * size, ry = 34 * size, y = 30 - ry + 1.5;
   const color = (l, c = 1, turn = 0) => lchToHex([clamp(l, 0.08, 0.97), C * c, H + turn]);
   // colors turn cooler toward the top and warmer toward the bottom
@@ -228,6 +173,11 @@ function iris(ctx, o, size, d) {
   path(ctx, ellipse(0, y, rx - 1, ry - 1), { stroke: mix(dark, '#181428', 0.35), width: 2.2 });
   // lights: a star, two ovals, small sparks. Same side in both eyes.
   const sy = y - ry * 0.5, r = 6 * size;
+  if (calm) {
+    path(ctx, ellipse(-9 * size, y - ry * 0.3, 6.5 * size, 5.5 * size, -0.4), { fill: '#ffffff' });
+    path(ctx, ellipse(11 * size, y + ry * 0.35, 3 * size, 3.4 * size), { fill: alpha('#ffffff', 0.85) });
+    return;
+  }
   path(ctx, (c) => { c.moveTo(-1, sy - r * 1.15); c.quadraticCurveTo(0.4, sy - 1, r - 1, sy); c.quadraticCurveTo(0.4, sy + 1, -1, sy + r * 1.15); c.quadraticCurveTo(-2.4, sy + 1, -r - 1, sy); c.quadraticCurveTo(-2.4, sy - 1, -1, sy - r * 1.15); c.closePath(); }, { fill: '#ffffff' });
   path(ctx, ellipse(-13 * size, y - ry * 0.36, 4 * size, 2.7 * size, -0.6), { fill: alpha('#ffffff', 0.95) });
   path(ctx, ellipse(13 * size, y - ry * 0.4, 2.6 * size, 3.4 * size, -0.5), { fill: alpha('#ffffff', 0.9) });
@@ -236,19 +186,24 @@ function iris(ctx, o, size, d) {
 }
 
 function brow(ctx, o, col, d) {
+  if (isMale(o)) return maleBrow(ctx, o, col, d, faceShape(o), EXPRESSIONS[o.expression]);
   const m = EXPRESSIONS[o.expression], y = 256 + m.brow, w = o.eyeShape === 'sharp' || o.eyeShape === 'narrow' ? 5.2 : 3.4, x = 71 * o.faceWidth;
   pen(ctx, d, [x - 28, y + 4 + m.tilt, x - 8, y - 4, x + 18, y - 4 - m.tilt * 0.4, x + 42, y + 13 - m.tilt * 0.5], w, o.fringe === 'none' ? '#5b4038' : col.hairInk, [0.6, 0]);
 }
 
 function glasses(ctx, o) {
   if (o.glasses === 'none') return;
-  const frame = '#33222c', x = 71 * o.faceWidth + 3, y = EYE + 3;
+  const frame = '#33222c', male = isMale(o), g = male ? 0.84 : 1, x = (faceShape(o).eyeX + 3) / g, y = male ? 0 : 3;
+  ctx.save();
+  ctx.translate(0, EYE + (male ? 5 : 0));
+  ctx.scale(g, g);
   for (const d of [-1, 1]) {
     const lens = o.glasses === 'round' ? ellipse(d * x, y, 53, 49) : (c) => c.roundRect(d * x - 54, y - 36, 108, 76, 17);
     path(ctx, lens, { fill: 'rgba(235,242,255,.1)', stroke: frame, width: 3 });
     clipped(ctx, lens, () => path(ctx, shape(1, [d * x - 36, y + 60], [d * x + 2, y - 60], [d * x + 16, y - 60], [d * x - 22, y + 60]), { fill: 'rgba(255,255,255,.2)' }));
   }
   pen(ctx, 1, [-x + 52, y - 6, -10, y - 14, 10, y - 14, x - 52, y - 6], 3.4, frame, [1, 1]);
+  ctx.restore();
 }
 
 /* ---------- hair ---------- */
@@ -258,6 +213,8 @@ function hairShape(o) {
   const top = EYE - 322 * (0.75 + (0.25 * o.hairTop) / 1.15);
   return { top, left: side(o.hairLeft), right: side(o.hairRight), end: EYE + SPAN * o.hairLength, kind };
 }
+
+const shortMale = (o, s) => isMale(o) && s.kind === 'short';
 
 // Hair behind the neck.
 function backHair(ctx, o, s, col) {
@@ -275,7 +232,7 @@ function backHair(ctx, o, s, col) {
       c.closePath();
     };
   } else {
-    const y = s.kind === 'bob' ? s.end : 700, f = s.kind === 'bob' ? 0.86 : 1.12;
+    const y = s.kind === 'bob' ? s.end : 800, f = s.kind === 'bob' ? 0.86 : 1.12;
     build = (c) => { c.moveTo(-l * 0.9, 250); c.bezierCurveTo(-l, 400, -l * f, y - 60, -l * f * 0.95, y); c.lineTo(r * f * 0.95, y); c.bezierCurveTo(r * f, y - 60, r, 400, r * 0.9, 250); c.closePath(); };
   }
   path(ctx, build, { fill: linear(ctx, 0, 380, 0, 620, col.hairDeep, mix(col.hairDeep, col.hairShade, 0.35)), stroke: col.hairInk });
@@ -293,7 +250,7 @@ function domePath(o, s) {
     const list = {
       short: [[e, 235], [e + 3, 268, e + 4, 300, e + 9, 338], [e, 328, e - 5, 318], [e - 4, 350, e * 0.9, 384], [e * 0.89, 368, e * 0.86, 356], [e * 0.86, 392, e * 0.74, 420], [e * 0.75, 400, e * 0.73, 386], [e * 0.7, 408, w + 6, 424], [w + 12, 380, w + 8, 330, w, 300]],
       bob: [[e, 235], [e + 10, 330, e + 8, s.end - 60, e * 0.93, s.end - 8], [e * 0.86, s.end + 8, e * 0.7, s.end + 10], [e * 0.76, s.end - 4, e * 0.76, s.end - 14], [e * 0.68, s.end + 4, w - 26, s.end + 2], [w + 14, s.end - 40, w + 18, 370, w, 300]],
-      long: [[e, 235], [e + 8, 340, e + 12, 470, e + 44, 700], [w + 22, 700], [w + 2, 600, w + 6, 520, w + 14, 460], [w + 20, 400, w + 10, 340, w, 300]],
+      long: [[e, 235], [e + 8, 340, e + 14, 520, e + 60, 800], [w + 34, 800], [w + 2, 640, w + 6, 520, w + 14, 460], [w + 20, 400, w + 10, 340, w, 300]],
     }[s.kind];
     if (!back) { for (const p of list.slice(1)) shapeStep(c, d, p); return; }
     const flat = list.flat(), pts = [];
@@ -321,9 +278,9 @@ function dome(ctx, o, s, col) {
   path(ctx, build, { fill: col.hair });
   clipped(ctx, build, () => {
     // flat shadow along the left, a narrow one on the right and one next to the face
-    path(ctx, shape(-1, [s.left * 0.3, y - 10], [s.left * 0.62, y + 60, s.left * 0.76, 170, s.left * 0.78, 260], [s.left * 0.8, 380, s.left * 0.86, 520, s.left * 0.98, 720], [s.left * 1.6, 720], [s.left * 1.3, y - 10]), { fill: col.hairShade });
-    path(ctx, shape(1, [s.right * 1.03, 150], [s.right * 0.86, 330, s.right * 0.94, 480, s.right * 1.08, 720], [s.right * 1.6, 720], [s.right * 1.3, 150]), { fill: col.hairShade });
-    for (const d of [-1, 1]) path(ctx, shape(d, [100, 240], [150, 300, 146, 380, 150, 440], [150, 540, 146, 620, 150, 720], [90, 720], [90, 240]), { fill: d < 0 ? mix(col.hairShade, col.hairDeep, 0.45) : col.hairShade });
+    path(ctx, shape(-1, [s.left * 0.3, y - 10], [s.left * 0.62, y + 60, s.left * 0.76, 170, s.left * 0.78, 260], [s.left * 0.8, 380, s.left * 0.86, 520, s.left * 1.02, 810], [s.left * 1.6, 810], [s.left * 1.3, y - 10]), { fill: col.hairShade });
+    path(ctx, shape(1, [s.right * 1.03, 150], [s.right * 0.86, 330, s.right * 0.94, 480, s.right * 1.12, 810], [s.right * 1.6, 810], [s.right * 1.3, 150]), { fill: col.hairShade });
+    for (const d of [-1, 1]) path(ctx, shape(d, [100, 240], [150, 300, 146, 380, 150, 440], [150, 540, 146, 620, 154, 810], [90, 810], [90, 240]), { fill: d < 0 ? mix(col.hairShade, col.hairDeep, 0.45) : col.hairShade });
     path(ctx, shape(1, [-120, 215], [-70, 118, 70, 118, 120, 215], [130, 260], [-130, 260]), { fill: col.hairDeep });
   });
   shine(ctx, o, s, col, build, 0.3);
@@ -429,9 +386,19 @@ function frontHair(ctx, o, s, col) {
   if (o.fringe !== 'up') for (const d of [-1, 1]) path(ctx, shape(d, [4, s.top + 50], [30, s.top + 30, 52, s.top + 40, 74, s.top + 74], [48, s.top + 50, 30, s.top + 46, 4, s.top + 50]), { fill: col.hairDeep }); // depth under the crown
 }
 
+// The male head is smaller, so the shared hair shrinks toward the eye line.
+function onHead(ctx, o, paint) {
+  ctx.save();
+  if (isMale(o)) { ctx.translate(0, EYE * 0.16); ctx.scale(0.92, 0.84); }
+  paint();
+  ctx.restore();
+}
+
 function hairShadow(ctx, o, s, col) {
   if (o.fringe === 'none') return;
   clipped(ctx, facePath(o), () => {
+    if (shortMale(o, s)) return maleHairShadow(ctx, o, col);
+    if (isMale(o)) { ctx.translate(0, EYE * 0.16); ctx.scale(0.92, 0.84); }
     ctx.translate(3, 10);
     path(ctx, domePath(o, s), { fill: col.skinShade });
     for (const { build } of locks(o, s)) path(ctx, build, { fill: col.skinShade });
@@ -465,11 +432,12 @@ function body(ctx, o, col) {
   const L = hexToLch(o.clothes)[0], light = L > 0.7, base = o.clothes;
   const shade = multiply(base, light ? '#d3d3ea' : '#a9a2c6'), deep = multiply(base, light ? '#aeb0d4' : '#7c7599'), ink = mix(multiply(base, '#5c5570'), '#221a2c', light ? 0.45 : 0.6);
   if (o.outfit === 'hoodie') path(ctx, shape(1, [-112, 560], [-124, 492, -70, 474, 0, 474], [70, 474, 124, 492, 112, 560]), { fill: deep, stroke: ink });
-  const neckW = 35 + 7 * o.jaw;
+  const male = isMale(o), neckW = male ? 42 + 5 * o.jaw : 35 + 7 * o.jaw; // the male body is drawn wider, see draw()
   const neck = shape(1, [-neckW, 420], [-neckW, 490, -neckW, 508, -neckW - 14, 520], [-74, 532, -96, 536, -120, 544], [-60, 640], [60, 640], [120, 544], [96, 536, 74, 532, neckW + 14, 520], [neckW, 508, neckW, 490, neckW, 420]);
   path(ctx, neck, { fill: col.skin, stroke: col.ink });
   clipped(ctx, neck, () => path(ctx, shape(1, [-60, 430], [60, 430], [44, 490], [30, 506, 12, 512, 0, 526], [-14, 508, -30, 502, -44, 492]), { fill: col.skinDeep }));
   for (const d of [-1, 1]) pen(ctx, d, [12, 552, 28, 546, 46, 546, 66, 540], 1.6, col.skinDeep, [0.6, 0]);
+  if (male) for (const d of [-1, 1]) pen(ctx, d, [38, 486, 34, 510, 24, 532, 11, 550], 2, col.skinDeep, [0.2, 0.3]);
   const neckline = { sweater: 582, tee: 574, hoodie: 590, shirt: 604, jacket: 604 }[o.outfit];
   const torso = shape(1, [-74, 531], [-120, 540, -166, 544, -188, 572], [-204, 594, -212, 620, -218, 660], [218, 660], [212, 620, 204, 594, 188, 572], [166, 544, 120, 540, 74, 531], o.outfit === 'shirt' || o.outfit === 'jacket' ? [40, 566, 14, 592, 0, neckline] : [58, neckline, 20, neckline + 6, 0, neckline + 6], o.outfit === 'shirt' || o.outfit === 'jacket' ? [-14, 592, -40, 566, -74, 531] : [-20, neckline + 6, -58, neckline, -74, 531]);
   if (o.outfit === 'jacket') path(ctx, torso, { fill: '#fbfaff', stroke: ink });
@@ -506,8 +474,14 @@ function body(ctx, o, col) {
       path(ctx, wing, { fill: cloth, stroke: ink });
       clipped(ctx, wing, () => path(ctx, shape(d, [44, 505], [56, 550, 40, 580, 0, 606], [-10, 580], [20, 500]), { fill: fold }));
     }
-    // ribbon at the collar
+    // at the collar
     const tie = shift(o.eyes, -0.08, 0.9), dark = shift(o.eyes, -0.2, 0.9);
+    if (male) { // a tie instead of the ribbon
+      path(ctx, shape(1, [-9, 616], [9, 616], [17, 680], [-17, 680]), { fill: tie, stroke: ink });
+      path(ctx, shape(1, [2, 616], [9, 616], [17, 680], [4, 680]), { fill: dark });
+      path(ctx, shape(1, [-12, 598], [12, 598], [8, 618], [-8, 618], [-12, 598]), { fill: tie, stroke: ink });
+      return;
+    }
     for (const d of [-1, 1]) {
       path(ctx, shape(d, [2, 606], [14, 622, 22, 640, 26, 664], [8, 664], [6, 640, 2, 620, 0, 612]), { fill: dark, stroke: ink });
       path(ctx, shape(d, [3, 603], [16, 588, 34, 584, 42, 590], [46, 602, 44, 614, 38, 620], [24, 618, 12, 612, 3, 608]), { fill: tie, stroke: ink });
@@ -547,18 +521,20 @@ function background(ctx, o) {
 }
 
 export function draw(ctx, character, size = 1024) {
-  const o = { ...DEFAULTS, ...character }, s = hairShape(o), col = palette(o), k = 1024 / VIEW.size;
+  const o = { ...baseOf(character.type), ...character }, s = hairShape(o), col = palette(o), view = VIEWS[isMale(o) ? 'male' : 'female'], k = 1024 / view.size;
+  const short = shortMale(o, s), hair = o.fringe !== 'none';
   ctx.save();
   ctx.setTransform(size / 1024, 0, 0, size / 1024, 0, 0);
   ctx.clearRect(0, 0, 1024, 1024);
   ctx.lineCap = ctx.lineJoin = 'round';
   background(ctx, o);
-  ctx.translate(512, -VIEW.top * k);
+  ctx.translate(512, -view.top * k);
   ctx.scale(k, k);
 
-  backHair(ctx, o, s, col);
+  if (short && hair) maleBack(ctx, o, col); else onHead(ctx, o, () => backHair(ctx, o, s, col));
   ctx.save();
   ctx.translate(0, faceShape(o).chin - 480);
+  if (isMale(o)) ctx.scale(1.2, 1);
   body(ctx, o, col);
   ctx.restore();
   ears(ctx, o, col);
@@ -570,9 +546,8 @@ export function draw(ctx, character, size = 1024) {
   const closed = (d) => o.expression === 'happy' || (o.expression === 'wink' && d === 1);
   const eyes = (overlay) => { for (const d of [-1, 1]) { eye(ctx, o, col, d, closed(d), overlay); brow(ctx, o, col, d); } };
   eyes(false);
-  if (o.fringe !== 'none') dome(ctx, o, s, col);
-  looseHair(ctx, o, s, col);
-  frontHair(ctx, o, s, col);
+  if (short && hair) maleHair(ctx, o, col);
+  else if (hair) onHead(ctx, o, () => { dome(ctx, o, s, col); looseHair(ctx, o, s, col); frontHair(ctx, o, s, col); });
   // anime habit: lashes and brows shine through the hair
   ctx.save();
   ctx.globalAlpha = 0.32;
