@@ -1,6 +1,6 @@
 import { draw } from './draw.js';
 import { GUIDE, measure } from './measure.js';
-import { CHOICES, DEFAULTS, LIMITS } from './options.js';
+import { CHOICES, DEFAULTS, LIMITS, baseOf } from './options.js';
 
 const $ = (id) => document.getElementById(id);
 const SIDE = 640; // photo canvas
@@ -14,7 +14,8 @@ let points = structuredClone(GUIDE);
 let active = 0; // point moved by the arrow keys
 let measured = {}, edits = {};
 
-const character = () => ({ ...DEFAULTS, ...measured, ...edits });
+const character = () => ({ ...baseOf(edits.type), ...measured, ...edits });
+const keepType = () => (edits.type ? { type: edits.type } : {}); // a reset or a new photo keeps female / male
 const status = (text) => { $('status').textContent = text; };
 
 /* ---------- portrait ---------- */
@@ -126,7 +127,7 @@ async function load(file) {
   ctx.fillRect(0, 0, photo.width, photo.height);
   ctx.drawImage(bitmap, 0, 0, photo.width, photo.height);
   bitmap.close();
-  edits = {};
+  edits = keepType();
   resetAlignment();
   $('empty').hidden = true;
   $('align').hidden = false;
@@ -219,6 +220,7 @@ addEventListener('paste', (e) => load([...e.clipboardData.files].find((f) => f.t
 
 /* ---------- properties ---------- */
 const GROUPS = {
+  Character: { type: 'Type' },
   Face: { skin: 'Skin', faceWidth: 'Width', faceLength: 'Length', jaw: 'Jaw', blush: 'Blush' },
   Eyes: { eyes: 'Color', eyeShape: 'Shape', eyeSize: 'Size', expression: 'Expression', glasses: 'Glasses' },
   Hair: { hair: 'Color', fringe: 'Fringe', hairLength: 'Length', hairTop: 'Height', hairLeft: 'Left side', hairRight: 'Right side' },
@@ -269,7 +271,7 @@ function syncFields() {
 }
 
 /* ---------- toolbar ---------- */
-$('reset').addEventListener('click', () => { edits = {}; syncFields(); redraw(); });
+$('reset').addEventListener('click', () => { edits = keepType(); syncFields(); redraw(); });
 $('random').addEventListener('click', () => { // only what a photo does not decide
   const pick = (key) => { const list = Object.keys(CHOICES[key]).filter((v) => v !== 'none'); return list[Math.floor(Math.random() * list.length)]; };
   for (const key of ['eyeShape', 'expression', 'outfit', 'background']) edits[key] = pick(key);
