@@ -1,14 +1,15 @@
 // Draws the character in the look of a Japanese anime key visual.
-// Construction (units: the head is about 460 high, x = 0 is the middle, the chin is at y = 480):
+// Construction (units: the head is about 460 high, x = 0 is the middle, the chin is near y = 496):
 // - eyes far down, at two thirds of the head, wide apart and about a quarter of the face high
-// - the face is two lines: cheek, then straight to a pointed chin
+// - each side of the face is one flowing line: fullest just under the eye, turning just below the mouth,
+//   then a slightly curved run to a small chin with a tiny round tip
 // - the nose is a dot, the mouth a short line
 // - hair is a few large smooth panels with thin tapered lines, one flat shadow and one band of light
 import { clamp, hexToLch, lchToHex, shift } from './color.js';
 import { DEFAULTS } from './options.js';
 
-const EYE = 338, CHIN = 480, SPAN = 142; // SPAN: eye line to chin
-const VIEW = { size: 618, top: -8 }; // the visible square
+const EYE = 338, SPAN = 142; // SPAN: unit for hair lengths
+const VIEW = { size: 630, top: -8 }; // the visible square
 
 /* ---------- helpers ---------- */
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -93,37 +94,53 @@ function palette(o) {
 }
 
 /* ---------- face ---------- */
-// The two lines of the face. jaw 0: pointed, 1: broader.
+// Points of the outline. jaw 0: round cheeks and a small chin, 1: flat cheeks and a wide chin (older or male characters).
+function faceShape(o) {
+  const w = (123 - 5 * o.jaw) * o.faceWidth, down = 158 * o.faceLength, chin = EYE + down;
+  return { w, chin, cheek: EYE + down * 0.2, turnX: w * (0.71 + 0.02 * o.jaw), turnY: EYE + down * (0.67 + 0.03 * o.jaw), tip: 5 + 15 * o.jaw, nose: EYE + down * 0.31, mouth: EYE + down * 0.585 };
+}
+// The tangents on both sides of every joint are in line, so the outline has no corners.
 const cheeks = (o) => (c) => {
-  const w = 127 * o.faceWidth, j = 79 * o.faceWidth + 20 * o.jaw, jy = 432 + 8 * o.jaw;
-  c.moveTo(-w, 250);
-  c.bezierCurveTo(-w - 2, 344, -j - 25, jy - 22, -j, jy);
-  c.bezierCurveTo(-j + 22, jy + 19, -34, 466, -3, CHIN);
-  c.quadraticCurveTo(0, CHIN + 1.5, 3, CHIN);
-  c.bezierCurveTo(34, 466, j - 22, jy + 19, j, jy);
-  c.bezierCurveTo(j + 25, jy - 22, w + 2, 344, w, 250);
+  const { w, chin, cheek, turnX: x, turnY: y, tip } = faceShape(o);
+  const run = [x - tip, chin - 2 - y], n = Math.hypot(...run), dx = run[0] / n, dy = run[1] / n; // direction of the long line
+  const turn = Math.atan2(dy, dx) + 0.2 - 0.08 * o.jaw, tx = Math.cos(turn), ty = Math.sin(turn); // steeper than the run, so it bulges slightly
+  const up = (y - cheek) * 0.5, on = n * 0.36;
+  const side = (d, back) => {
+    const pts = [[w, cheek], [w * 1.004, cheek + (y - cheek) * 0.5], [x + tx * up, y - ty * up], [x, y], [x - tx * on, y + ty * on], [tip + dx * 22, chin - 2 - dy * 20], [tip, chin - 2]].map(([a, b]) => [d * a, b]);
+    if (back) pts.reverse();
+    c.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]);
+    c.bezierCurveTo(...pts[4], ...pts[5], ...pts[6]);
+  };
+  c.moveTo(-w * 0.985, 250);
+  c.bezierCurveTo(-w * 0.985, 300, -w * 0.996, cheek - 26, -w, cheek);
+  side(-1, false);
+  const kx = Math.min(dx * 5, tip * 0.7), ky = (kx * dy) / dx;
+  c.bezierCurveTo(-tip + kx, chin - 2 + ky, tip - kx, chin - 2 + ky, tip, chin - 2);
+  side(1, true);
+  c.bezierCurveTo(w * 0.996, cheek - 26, w * 0.985, 300, w * 0.985, 250);
 };
-const facePath = (o) => (c) => { cheeks(o)(c); c.bezierCurveTo(124 * o.faceWidth, 40, -124 * o.faceWidth, 40, -127 * o.faceWidth, 250); c.closePath(); };
+const facePath = (o) => (c) => { cheeks(o)(c); c.bezierCurveTo(120 * o.faceWidth, 40, -120 * o.faceWidth, 40, -121 * o.faceWidth, 250); c.closePath(); };
 
 function ears(ctx, o, col) {
   for (const d of [-1, 1]) {
-    const x = 124 * o.faceWidth;
+    const x = 119 * o.faceWidth;
     path(ctx, shape(d, [x - 6, 330], [x + 20, 312, x + 24, 340, x + 16, 372], [x + 12, 398, x + 2, 408, x - 10, 402]), { fill: col.skin, stroke: col.ink });
     path(ctx, shape(d, [x + 1, 344], [x + 16, 334, x + 14, 356, x + 5, 380], [x + 6, 362, x + 1, 344]), { fill: col.skinDeep });
   }
 }
 
 function skinDetails(ctx, o, col) {
+  const n = faceShape(o).nose - 387;
   if (o.blush) {
     const [L, C] = hexToLch(o.skin), tint = lchToHex(L > 0.65 ? [L - 0.1, C + 0.085, 0.3] : [L + 0.03, C + 0.05, 0.42]);
     for (const d of [-1, 1]) {
-      glow(ctx, d * 80 * o.faceWidth, 385, 44, tint, 0.62, 0.5);
-      for (let i = 0; i < 6; i++) { const x = 60 + i * 7.5; pen(ctx, d, [x, 378 + (i % 2) * 2, x, 382, x - 1, 386, x - 1.5, 391 - (i % 3)], 0.8, alpha(multiply(tint, '#d99a9c'), 0.75), [0.4, 0]); }
+      glow(ctx, d * 76 * o.faceWidth, 385, 44, tint, 0.62, 0.5);
+      for (let i = 0; i < 6; i++) { const x = 56 + i * 7.5; pen(ctx, d, [x, 378 + (i % 2) * 2, x, 382, x - 1, 386, x - 1.5, 391 - (i % 3)], 0.8, alpha(multiply(tint, '#d99a9c'), 0.75), [0.4, 0]); }
     }
   }
   // nose: a spot of light and a dot
-  path(ctx, ellipse(2, 377, 3.6, 2.6), { fill: alpha('#ffffff', hexToLch(o.skin)[0] > 0.6 ? 0.9 : 0.3) });
-  pen(ctx, 1, [-1.6, 385, -2.4, 387, -2.2, 388.5, -0.6, 389.6], 1.5, col.ink, [0.4, 0]);
+  path(ctx, ellipse(2, 377 + n, 3.4, 2.4), { fill: alpha('#ffffff', hexToLch(o.skin)[0] > 0.6 ? 0.9 : 0.3) });
+  pen(ctx, 1, [-1.6, 385 + n, -2.4, 387 + n, -2.2, 388.5 + n, -0.6, 389.6 + n], 1.5, col.ink, [0.4, 0]);
 }
 
 const EXPRESSIONS = { // open: eye opening, brow: height, tilt: inner end down (+) or up (-)
@@ -136,7 +153,7 @@ const EXPRESSIONS = { // open: eye opening, brow: height, tilt: inner end down (
 };
 
 function mouth(ctx, o, col) {
-  const y = 424, ink = mix(col.ink, '#7a2f3c', 0.25);
+  const y = faceShape(o).mouth, ink = mix(col.ink, '#7a2f3c', 0.25);
   const open = (w, h) => {
     const build = shape(1, [-w, y - 4], [-w * 0.4, y - 1, w * 0.4, y - 1, w, y - 4], [w * 0.8, y + h * 0.7, w * 0.3, y + h, 0, y + h], [-w * 0.3, y + h, -w * 0.8, y + h * 0.7, -w, y - 4]);
     path(ctx, build, { fill: '#b8485a' });
@@ -146,7 +163,7 @@ function mouth(ctx, o, col) {
   if (o.expression === 'happy') open(17, 17);
   else if (o.expression === 'wink') open(12, 12);
   else if (o.expression === 'surprised') path(ctx, ellipse(0, y + 1, 4.5, 5.5), { fill: '#b8485a', stroke: ink, width: 1.5 });
-  else if (o.expression === 'smile') for (const d of [-1, 1]) pen(ctx, d, [13.5, y - 3.6, 10, y + 0.4, 6, y + 1.6, 0, y + 1.8], 2, ink, [0.7, 0.25]);
+  else if (o.expression === 'smile') pen(ctx, 1, [-13, y - 3.4, -6, y + 2.8, 6, y + 2.8, 13, y - 3.4], 1.7, ink, [0.8, 0.8]);
   else pen(ctx, 1, o.expression === 'serious' ? [-8, y + 1, -3, y - 2, 3, y - 2, 8, y + 1] : [-7, y, -3, y + 0.8, 3, y + 0.8, 7, y], 1.9, ink, [0.3, 0.3]);
 }
 
@@ -160,7 +177,7 @@ const EYES = { // h: opening, lift: outer corner, iris: size, lid: how far the l
 function eye(ctx, o, col, d, closed, overlay) {
   const e = EYES[o.eyeShape], h = e.h * (EXPRESSIONS[o.expression].open || 1), k = o.eyeSize;
   ctx.save();
-  ctx.translate(d * 75 * o.faceWidth, EYE + 30 * k);
+  ctx.translate(d * 71 * o.faceWidth, EYE + 30 * k);
   ctx.scale(k, k);
   ctx.translate(0, -30); // the lower lid stays in place when the size changes
   const lash = linear(ctx, d * -32, 0, d * 56, 0, [0, col.lashEnd], [0.22, col.lash], [0.75, col.lash], [1, mix(col.lash, col.lashEnd, 0.6)]);
@@ -219,13 +236,13 @@ function iris(ctx, o, size, d) {
 }
 
 function brow(ctx, o, col, d) {
-  const m = EXPRESSIONS[o.expression], y = 256 + m.brow, w = o.eyeShape === 'sharp' || o.eyeShape === 'narrow' ? 5.2 : 3.4, x = 75 * o.faceWidth;
+  const m = EXPRESSIONS[o.expression], y = 256 + m.brow, w = o.eyeShape === 'sharp' || o.eyeShape === 'narrow' ? 5.2 : 3.4, x = 71 * o.faceWidth;
   pen(ctx, d, [x - 28, y + 4 + m.tilt, x - 8, y - 4, x + 18, y - 4 - m.tilt * 0.4, x + 42, y + 13 - m.tilt * 0.5], w, o.fringe === 'none' ? '#5b4038' : col.hairInk, [0.6, 0]);
 }
 
 function glasses(ctx, o) {
   if (o.glasses === 'none') return;
-  const frame = '#33222c', x = 75 * o.faceWidth + 3, y = EYE + 3;
+  const frame = '#33222c', x = 71 * o.faceWidth + 3, y = EYE + 3;
   for (const d of [-1, 1]) {
     const lens = o.glasses === 'round' ? ellipse(d * x, y, 53, 49) : (c) => c.roundRect(d * x - 54, y - 36, 108, 76, 17);
     path(ctx, lens, { fill: 'rgba(235,242,255,.1)', stroke: frame, width: 3 });
@@ -355,7 +372,7 @@ function locks(o, s) {
       [[[30, t + 4], [96, t + 24, 118, 160, 126, 220], [136, 300, 126, 350, tip[0], tip[1]], [160, 380], [160, 100]]],
       [[14, t + 12, 74, t + 14, 108, 170, 119, 260], [119, 230, 131, 290, 124, 346, 102, 382], [72, 128, 104, 190, 116, 240, 122, 310]]);
     // second, thinner tip
-    add(d, [[116, 262], [130, 310, 126, 352, 110 * w, 386], [122, 350, 116, 312, 106, 272]], [], [[116, 280, 124, 312, 124, 340, 116, 370]]);
+    add(d, [[116, 262], [130, 310, 126, 352, 110 * w, 386], [122, 350, 116, 312, 106, 272]]);
   }
   if (up || o.fringe === 'none') return list;
 
@@ -430,7 +447,7 @@ function looseHair(ctx, o, s, col) {
       const x = d < 0 ? 0 : 6;
       const build = shape(d, [124, 316], [150, 400, 128 + x, e - 90, 98 + x, e - 44], [86 + x, e - 22, 78 + x, e - 14, 58 + x, e - 12], [72 + x, e - 28, 76 + x, e - 40, 82 + x, e - 60], [98 + x, e - 110, 122, 410, 114, 316]);
       path(ctx, build, { fill: col.hair });
-      clipped(ctx, build, () => path(ctx, shape(d, [130, 380], [136, 430, 118 + x, e - 90, 92 + x, e - 44], [70 + x, e - 14, 58 + x, e - 12], [170, e], [170, 380]), { fill: col.hairShade }));
+      clipped(ctx, build, () => path(ctx, shape(d, [132, 300], [142, 420, 118 + x, e - 90, 92 + x, e - 44], [70 + x, e - 14, 58 + x, e - 12], [170, e], [170, 300]), { fill: col.hairShade }));
       path(ctx, build, { stroke: col.hairInk, width: 1.7 });
       pen(ctx, d, [120, 360, 134, 430, 112 + x, e - 100, 84 + x, e - 34], 1.4, col.hairInk);
       pen(ctx, d, [102 + x, e - 70, 100 + x, e - 40, 92 + x, e - 22, 76 + x, e - 2], 1.8, col.hairInk);
@@ -448,8 +465,8 @@ function body(ctx, o, col) {
   const L = hexToLch(o.clothes)[0], light = L > 0.7, base = o.clothes;
   const shade = multiply(base, light ? '#d3d3ea' : '#a9a2c6'), deep = multiply(base, light ? '#aeb0d4' : '#7c7599'), ink = mix(multiply(base, '#5c5570'), '#221a2c', light ? 0.45 : 0.6);
   if (o.outfit === 'hoodie') path(ctx, shape(1, [-112, 560], [-124, 492, -70, 474, 0, 474], [70, 474, 124, 492, 112, 560]), { fill: deep, stroke: ink });
-  // neck
-  const neck = shape(1, [-39, 440], [-38, 490, -38, 508, -52, 520], [-74, 532, -96, 536, -120, 544], [-60, 640], [60, 640], [120, 544], [96, 536, 74, 532, 52, 520], [38, 508, 38, 490, 39, 440]);
+  const neckW = 35 + 7 * o.jaw;
+  const neck = shape(1, [-neckW, 420], [-neckW, 490, -neckW, 508, -neckW - 14, 520], [-74, 532, -96, 536, -120, 544], [-60, 640], [60, 640], [120, 544], [96, 536, 74, 532, neckW + 14, 520], [neckW, 508, neckW, 490, neckW, 420]);
   path(ctx, neck, { fill: col.skin, stroke: col.ink });
   clipped(ctx, neck, () => path(ctx, shape(1, [-60, 430], [60, 430], [44, 490], [30, 506, 12, 512, 0, 526], [-14, 508, -30, 502, -44, 492]), { fill: col.skinDeep }));
   for (const d of [-1, 1]) pen(ctx, d, [12, 552, 28, 546, 46, 546, 66, 540], 1.6, col.skinDeep, [0.6, 0]);
@@ -540,12 +557,15 @@ export function draw(ctx, character, size = 1024) {
   ctx.scale(k, k);
 
   backHair(ctx, o, s, col);
+  ctx.save();
+  ctx.translate(0, faceShape(o).chin - 480);
   body(ctx, o, col);
+  ctx.restore();
   ears(ctx, o, col);
   path(ctx, facePath(o), { fill: col.skin });
   hairShadow(ctx, o, s, col);
   skinDetails(ctx, o, col);
-  path(ctx, cheeks(o), { stroke: col.ink, width: 2 });
+  path(ctx, o.fringe === 'none' ? facePath(o) : cheeks(o), { stroke: col.ink, width: 2 });
   mouth(ctx, o, col);
   const closed = (d) => o.expression === 'happy' || (o.expression === 'wink' && d === 1);
   const eyes = (overlay) => { for (const d of [-1, 1]) { eye(ctx, o, col, d, closed(d), overlay); brow(ctx, o, col, d); } };
