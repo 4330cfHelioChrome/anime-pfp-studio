@@ -21,16 +21,20 @@ function recorder() {
 }
 const check = (o) => { const r = recorder(); draw(r.ctx, o); r.done(); };
 
-test('draws the default character', () => check({}));
+test('draws the default characters', () => { check({}); check({ type: 'male' }); });
+
+test('draws the male character with every hair length and fringe', () => {
+  for (const fringe of Object.keys(CHOICES.fringe)) for (const hairLength of [0.15, 0.4, 0.74, 1, 2.3]) check({ type: 'male', fringe, hairLength });
+});
 
 test('draws every choice', () => {
-  for (const [key, list] of Object.entries(CHOICES)) for (const value of Object.keys(list)) check({ [key]: value });
+  for (const [key, list] of Object.entries(CHOICES)) for (const value of Object.keys(list)) for (const type of ['female', 'male']) check({ type, [key]: value });
 });
 
 test('draws both ends of every slider', () => {
-  for (const [key, ends] of Object.entries(LIMITS)) for (const value of ends) check({ [key]: value });
+  for (const [key, ends] of Object.entries(LIMITS)) for (const value of ends) for (const type of ['female', 'male']) check({ type, [key]: value });
 });
 
 test('draws black, white and strong colors', () => {
-  for (const c of ['#000000', '#ffffff', '#ff0000', '#00ff00']) check({ skin: c, hair: c, eyes: c, clothes: c, backdrop: c });
+  for (const c of ['#000000', '#ffffff', '#ff0000', '#00ff00']) for (const type of ['female', 'male']) check({ type, skin: c, hair: c, eyes: c, clothes: c, backdrop: c });
 });
