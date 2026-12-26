@@ -37,9 +37,18 @@ The picture is a new drawing, not a filtered photo. It shares colors, face shape
 | Hair | Few large panels that meet at the crown, thin tapered lines, one flat shadow, one band of light |
 | Color | Flat fills with one hard shadow; outlines in a dark version of the fill, not black |
 
-The male character has its own rules: narrower and longer face with a flatter chin, narrow eyes with one heavy lash line, thick brows close to the eyes, a nose with a bridge, a wider mouth, a broad neck, and short hair in thick pointed locks.
+The male character has its own construction. The unit is the distance from the eye line to the chin.
+
+| Part | Rule |
+|---|---|
+| Face | Half width 0.6, tapering from the cheek, turn beside the mouth, then about 45 degrees to a blunt chin |
+| Eyes | 0.32 from the middle, about twice as wide as high, one lash line; thick flat brows close above |
+| Nose, mouth | Nose tip at 0.5 with a shadow on one side; mouth at 0.66, wider than the nose |
+| Hair | One smooth mass, 1.45 above the eye line, with few flicks. The fringe falls from the part and ends in blades. Ears stay visible |
+| Body | Neck almost as wide as the jaw, sloping into broad shoulders |
 
 ## Changes
+- **1.5.0**: male character rebuilt: face, eyes, nose, mouth, ears, hair and body.
 - **1.4.0**: male character (*Properties > Character > Type*); the GitHub link is an icon in the footer.
 - **1.3.0**: new face outline without corners, fuller cheeks, longer lower face; *Length* control for the face.
 - **1.2.0**: drawing rebuilt from measured anime proportions; *Sweater* outfit; *Sky* pattern in place of *Gradient*.
@@ -51,7 +60,7 @@ The male character has its own rules: narrower and longer face with a flatter ch
 |---|---|
 | `site/measure.js` | reads the photo |
 | `site/draw.js` | draws the character: female face, hair, body, background |
-| `site/male.js` | male face and short male hair |
+| `site/male.js` | male face, hair and body |
 | `site/pen.js` | drawing helpers |
 | `site/options.js` | default character, choices and limits |
 | `site/color.js` | color conversion |
