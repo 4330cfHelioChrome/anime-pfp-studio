@@ -24,11 +24,16 @@ Keyboard: focus the photo, press `P` for the next point, move it with the arrow 
 1. The background is found by spreading inward from the edges of the photo.
 2. Median colors are read at places given by the four points: skin, hair, eyes, clothes.
 3. Face width, jaw, fringe, and the height, sides and length of the hair are measured.
-4. A new character is drawn from these values in the style of a Japanese anime key visual.
+4. *Painted* style: a finished portrait (long hair or bob, by the measured length) is recolored pixel by pixel. Face width, eyes and mouth are adjusted.
+5. *Drawn* style: a character is drawn from lines with all measured values.
 
-The picture is a new drawing, not a filtered photo. It shares colors, face shape and hair with the photo; it is not an exact likeness. Expression, eye shape, glasses and outfit are not read from the photo: choose them by hand.
+*Painted* is the default for the female character. The male character has only the *Drawn* style so far.
 
-## Drawing rules
+The painted portraits and the region map in `site/parts` were made once with an AI image generator (Canva). The page itself runs no AI: it only calculates colors and positions.
+
+The picture is a new character, not a filtered photo. It shares colors, face shape and hair with the photo; it is not an exact likeness. Expression, eye shape, glasses and outfit are not read from the photo: choose them by hand.
+
+## Drawing rules (*Drawn* style)
 | Part | Rule |
 |---|---|
 | Eyes | On two thirds of the head height, wide apart. Heavy upper lashes, almost no lower lid, dark top and bright bottom of the iris, star-shaped light |
@@ -48,6 +53,7 @@ The male character has its own construction. The unit is the distance from the e
 | Body | Neck almost as wide as the jaw, sloping into broad shoulders |
 
 ## Changes
+- **2.0.0**: *Painted* style with finished portraits, long hair and bob (*Properties > Character > Style*, *Hair > Cut*).
 - **1.5.1**: shorter and wider faces for both characters.
 - **1.5.0**: male character rebuilt: face, eyes, nose, mouth, ears, hair and body.
 - **1.4.0**: male character (*Properties > Character > Type*); the GitHub link is an icon in the footer.
@@ -61,6 +67,9 @@ The male character has its own construction. The unit is the distance from the e
 |---|---|
 | `site/measure.js` | reads the photo |
 | `site/draw.js` | draws the character: female face, hair, body, background |
+| `site/paint.js` | recolors and adjusts the painted portraits |
+| `site/parts/` | painted portraits and their masks (red: hair, green: eyes and clothes, blue: skin) |
+| `tools/build_parts.py` | cuts new portraits into `site/parts` (Python, numpy, Pillow; not needed to run the site) |
 | `site/male.js` | male face, hair and body |
 | `site/pen.js` | drawing helpers |
 | `site/options.js` | default character, choices and limits |
