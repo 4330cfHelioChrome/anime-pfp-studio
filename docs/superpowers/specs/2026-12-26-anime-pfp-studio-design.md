@@ -23,6 +23,7 @@ One person, facing forward, plain background, forehead and eyes visible, whole h
 `character = defaults + measured + edited by hand`. A new measurement never overwrites a manual edit; "Reset to photo" removes the edits.
 
 ## Rules
+- Drawing style: color webtoon. Slim face, hair built from tapered strands, hard violet shadows, soft light. Reference pictures are never stored or copied.
 - Failed checks are warnings with a reason; every value can still be corrected by hand.
 - Skin keeps its measured tone. It is not lightened to a standard anime tone.
 - No dependencies, no network requests except the site's own files.
