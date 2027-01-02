@@ -28,7 +28,6 @@ export const DEFAULTS = Object.freeze({
 const MALE = Object.freeze({
   ...DEFAULTS,
   type: 'male',
-  style: 'drawn',
   hair: '#4d3d3a',
   eyes: '#c2553a',
   clothes: '#2f3550',
@@ -47,7 +46,7 @@ export const baseOf = (type) => (type === 'male' ? MALE : DEFAULTS);
 export const CHOICES = Object.freeze({
   type: { female: 'Female', male: 'Male' },
   style: { painted: 'Painted', drawn: 'Drawn' },
-  hairCut: { long: 'Long', bob: 'Bob' }, // painted style
+  hairCut: { long: 'Long', bob: 'Bob', twin: 'Twin tails', short: 'Short', wolf: 'Wolf cut' }, // painted style
   eyeShape: { round: 'Round', sharp: 'Sharp', droopy: 'Droopy', narrow: 'Narrow' },
   expression: { smile: 'Smile', neutral: 'Neutral', happy: 'Happy', serious: 'Serious', surprised: 'Surprised', wink: 'Wink' },
   glasses: { none: 'None', round: 'Round', square: 'Square' },
