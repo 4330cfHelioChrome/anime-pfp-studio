@@ -1,6 +1,6 @@
 import { draw } from './draw.js';
 import { GUIDE, measure } from './measure.js';
-import { cutOf, isPainted, loadPart, paint } from './paint.js';
+import { CUTS, cutOf, isPainted, loadPart, paint } from './paint.js';
 import { CHOICES, DEFAULTS, LIMITS, baseOf } from './options.js';
 
 const $ = (id) => document.getElementById(id);
@@ -279,8 +279,9 @@ function syncFields() {
   const now = character(), painted = isPainted(now);
   for (const key of DRAWN_ONLY) fields[key].label.hidden = painted;
   fields.hairCut.label.hidden = !painted;
-  fields.style.label.hidden = now.type === 'male';
-  fields.expression.input.querySelector('[value=wink]').hidden = painted;
+  const offer = (key, ok) => { for (const option of fields[key].input.options) option.hidden = option.disabled = !ok(option.value); };
+  offer('hairCut', (v) => CUTS[now.type].includes(v));
+  offer('expression', (v) => v !== 'wink' || !painted);
   for (const [key, { label, input, output }] of Object.entries(fields)) {
     if (input.type === 'checkbox') input.checked = now[key]; else input.value = now[key];
     if (output) output.value = LIMITS[key] ? now[key].toFixed(2) : now[key];
