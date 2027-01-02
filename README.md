@@ -24,12 +24,12 @@ Keyboard: focus the photo, press `P` for the next point, move it with the arrow 
 1. The background is found by spreading inward from the edges of the photo.
 2. Median colors are read at places given by the four points: skin, hair, eyes, clothes.
 3. Face width, jaw, fringe, and the height, sides and length of the hair are measured.
-4. *Painted* style: a finished portrait (long hair or bob, by the measured length) is recolored pixel by pixel. Face width, eyes and mouth are adjusted.
+4. *Painted* style: a finished portrait, chosen by the measured hair length, is recolored pixel by pixel. Face width, eyes and mouth are adjusted.
 5. *Drawn* style: a character is drawn from lines with all measured values.
 
-*Painted* is the default for the female character. The male character has only the *Drawn* style so far.
+*Painted* is the default. Female cuts: long, bob, twin tails. Male cuts: short, wolf cut. Twin tails are never chosen by the measurement: pick them under *Hair > Cut*.
 
-The painted portraits and the region map in `site/parts` were made once with an AI image generator (Canva). The page itself runs no AI: it only calculates colors and positions.
+The painted portraits and their region maps, the source of `site/parts`, were made once with an AI image generator (Canva). The page itself runs no AI: it only calculates colors and positions.
 
 The picture is a new character, not a filtered photo. It shares colors, face shape and hair with the photo; it is not an exact likeness. Expression, eye shape, glasses and outfit are not read from the photo: choose them by hand.
 
@@ -53,6 +53,7 @@ The male character has its own construction. The unit is the distance from the e
 | Body | Neck almost as wide as the jaw, sloping into broad shoulders |
 
 ## Changes
+- **2.1.0**: *Painted* style for the male character (short hair, wolf cut); twin tails for the female character.
 - **2.0.0**: *Painted* style with finished portraits, long hair and bob (*Properties > Character > Style*, *Hair > Cut*).
 - **1.5.1**: shorter and wider faces for both characters.
 - **1.5.0**: male character rebuilt: face, eyes, nose, mouth, ears, hair and body.
