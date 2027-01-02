@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { SIZE, cutOf, isPainted, recolor } from '../site/paint.js';
+import { CUTS, SIZE, cutOf, isPainted, recolor } from '../site/paint.js';
 import { CHOICES, DEFAULTS } from '../site/options.js';
 
 // A flat silver picture with one mask everywhere; the alpha of the first pixel is 0.
@@ -43,8 +43,8 @@ test('shades stay ordered for black, white and strong colors', () => {
 
 test('reshapes the eyes without holes for every shape and size', () => {
   const parts = flat([200, 200, 200], [0, 0, 0]);
-  for (const eyeShape of Object.keys(CHOICES.eyeShape)) for (const eyeSize of [0.8, 1.2]) {
-    assert.ok(near(at(recolor(...parts, { ...DEFAULTS, eyeShape, eyeSize }), 412, 403), [200, 200, 200, 255], 1));
+  for (const type of ['female', 'male']) for (const eyeShape of Object.keys(CHOICES.eyeShape)) for (const eyeSize of [0.8, 1.2]) {
+    assert.ok(near(at(recolor(...parts, { ...DEFAULTS, type, eyeShape, eyeSize }), 412, 403), [200, 200, 200, 255], 1));
   }
 });
 
@@ -52,6 +52,9 @@ test('picks the cut from the measured length unless it is chosen', () => {
   assert.equal(cutOf({ hairLength: 2 }), 'long');
   assert.equal(cutOf({ hairLength: 0.4 }), 'bob');
   assert.equal(cutOf({ hairLength: 0.4, hairCut: 'long' }), 'long');
-  assert.ok(isPainted({ type: 'female', style: 'painted' }) && !isPainted({ type: 'male', style: 'painted' }) && !isPainted({ type: 'female', style: 'drawn' }));
+  assert.equal(cutOf({ type: 'male', hairLength: 0.4 }), 'short');
+  assert.equal(cutOf({ type: 'male', hairLength: 1, hairCut: 'long' }), 'wolf'); // a female cut does not carry over
+  assert.ok(isPainted({ type: 'male', style: 'painted' }) && !isPainted({ type: 'female', style: 'drawn' }));
+  assert.deepEqual(Object.values(CUTS).flat().sort(), Object.keys(CHOICES.hairCut).sort());
   for (const cut of Object.keys(CHOICES.hairCut)) for (const end of ['', '-mask']) assert.ok(existsSync(new URL(`../site/parts/${cut}${end}.webp`, import.meta.url)));
 });
