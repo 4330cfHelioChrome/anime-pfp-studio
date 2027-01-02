@@ -7,14 +7,23 @@ import { baseOf } from './options.js';
 import { EYE, ellipse, lerp, mix, multiply, path, pen } from './pen.js';
 
 export const SIZE = 1024;
-const LOW = 640;
-const SKIN = [251, 236, 228]; // the skin color of the portraits
-const EYES = [[412, 403, -1], [611, 403, 1]]; // x, y, outer side
-const MOUTH = [512, 533];
-const SHAPES = { round: [0, 1], sharp: [-0.09, 0.93], droopy: [0.1, 0.97], narrow: [-0.03, 0.8] }; // tilt, opening
+const LOW = 590;
+// Where things are in the portraits. eyes: x, y, outer side; shapes: tilt, opening; drawn: the expression of the portrait.
+const RIGS = {
+  female: { skin: [251, 236, 228], eyes: [[412, 403, -1], [611, 403, 1]], mouth: [512, 533], wide: 1, drawn: 'smile', blush: true,
+    shapes: { round: [0, 1], sharp: [-0.09, 0.93], droopy: [0.1, 0.97], narrow: [-0.03, 0.8] } },
+  male: { skin: [251, 236, 228], eyes: [[416, 393, -1], [608, 393, 1]], mouth: [512, 550], wide: 1.2, drawn: 'neutral', blush: false,
+    shapes: { round: [0.03, 1.16], sharp: [0, 1], droopy: [0.1, 1.03], narrow: [-0.02, 0.82] } },
+};
+const rigOf = (o) => RIGS[o.type === 'male' ? 'male' : 'female'];
 
-export const isPainted = (o) => o.style !== 'drawn' && o.type !== 'male';
-export const cutOf = (o) => o.hairCut ?? (o.hairLength > 1.4 ? 'long' : 'bob');
+export const isPainted = (o) => o.style !== 'drawn';
+export const CUTS = { female: ['long', 'bob', 'twin'], male: ['short', 'wolf'] };
+export function cutOf(o) { // the chosen cut, or the one nearest to the measured length
+  const male = o.type === 'male';
+  if (CUTS[male ? 'male' : 'female'].includes(o.hairCut)) return o.hairCut;
+  return male ? (o.hairLength > 0.62 ? 'wolf' : 'short') : o.hairLength > 1.4 ? 'long' : 'bob';
+}
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 // Color for each of 256 brightness steps. ref: brightness of the plain, unshaded area.
@@ -38,7 +47,7 @@ function irisRamp(hex) {
 
 // art, mask and the result: RGBA bytes, SIZE x SIZE.
 export function recolor(art, mask, o) {
-  const out = new Uint8ClampedArray(art);
+  const out = new Uint8ClampedArray(art), rig = rigOf(o), [mx, my] = rig.mouth;
   const hair = materialRamp(o.hair, 0.9, 0.45), cloth = materialRamp(o.clothes, 0.95, -0.12), iris = irisRamp(o.eyes), skin = rgb(o.skin);
   for (let i = 0, p = 0; i < art.length; i += 4, p++) {
     if (!art[i + 3]) continue;
@@ -48,30 +57,33 @@ export function recolor(art, mask, o) {
     const keep = Math.max(0, 1 - h - g - s), sum = h + g + s + keep;
     for (let c = 0; c < 3; c++) {
       const v = art[i + c];
-      out[i + c] = (h * hair[l + c] + g * small[l + c] + s * Math.min(255, (v * skin[c]) / SKIN[c]) + keep * v) / sum;
+      out[i + c] = (h * hair[l + c] + g * small[l + c] + s * Math.min(255, (v * skin[c]) / rig.skin[c]) + keep * v) / sum;
     }
   }
-  if (!o.blush) for (const [x] of EYES) patch(out, [x + (x < 512 ? -8 : 8), 455], 74, 34, (px, py, c) => skin[c], mask);
-  if (o.expression !== 'smile') patch(out, MOUTH, 54, 22, (px, py, c) => lerp(out[(505 * SIZE + px) * 4 + c], out[(560 * SIZE + px) * 4 + c], (py - 505) / 55));
+  if (o.blush !== rig.blush) for (const [x, y, side] of rig.eyes) {
+    if (rig.blush) patch(out, [x + side * 8, y + 52], 74, 34, (px, py, c) => skin[c], { mask });
+    else patch(out, [x + side * 6, y + 62], 62, 30, (px, py, c) => skin[c] * [1, 0.8, 0.8][c], { mask, edge: 1, strength: 0.45 });
+  }
+  if (o.expression !== rig.drawn) patch(out, rig.mouth, Math.round(54 * rig.wide), 22, (px, py, c) => lerp(out[((my - 28) * SIZE + px) * 4 + c], out[((my + 27) * SIZE + px) * 4 + c], (py - my + 28) / 55));
   reshapeEyes(out, o);
   return out;
 }
 
 // Fill a soft ellipse; with a mask only its skin.
-function patch(out, [x, y], rx, ry, color, mask) {
+function patch(out, [x, y], rx, ry, color, { mask, edge = 3, strength = 1 } = {}) {
   for (let py = y - ry; py <= y + ry; py++) for (let px = x - rx; px <= x + rx; px++) {
     const i = (py * SIZE + px) * 4, r = ((px - x) / rx) ** 2 + ((py - y) / ry) ** 2;
-    const a = clamp((1 - r) * 3, 0, 1) * (mask ? mask[i + 2] / 255 : 1);
+    const a = clamp((1 - r) * edge, 0, 1) * strength * (mask ? mask[i + 2] / 255 : 1);
     if (a) for (let c = 0; c < 3; c++) out[i + c] = lerp(out[i + c], color(px, py, c), a);
   }
 }
 
 // Scale, open and tilt the area of each eye; the change fades out toward the edge.
 function reshapeEyes(out, o) {
-  const [tilt, open] = SHAPES[o.eyeShape] ?? SHAPES.round, scale = 1 + (o.eyeSize - 1) * 0.6 + (o.expression === 'surprised' ? 0.06 : 0);
+  const rig = rigOf(o), [tilt, open] = rig.shapes[o.eyeShape], scale = 1 + (o.eyeSize - 1) * 0.6 + (o.expression === 'surprised' ? 0.06 : 0);
   if (!tilt && open === 1 && scale === 1) return;
   const from = out.slice(), RX = 98, RY = 78;
-  for (const [x, y, side] of EYES) for (let dy = -RY; dy <= RY; dy++) for (let dx = -RX; dx <= RX; dx++) {
+  for (const [x, y, side] of rig.eyes) for (let dy = -RY; dy <= RY; dy++) for (let dx = -RX; dx <= RX; dx++) {
     const r = (dx / RX) ** 2 + (dy / RY) ** 2;
     if (r >= 1) continue;
     const w = (1 - r * r) ** 2, a = -tilt * side * w;
@@ -82,7 +94,12 @@ function reshapeEyes(out, o) {
 }
 
 function mouth(ctx, o) {
-  const [x, y] = MOUTH, ink = mix(multiply(o.skin, '#6a3038'), '#2a1018', 0.35), line = (p, w) => pen(ctx, 1, p, w, ink, [0.3, 0.3]);
+  const rig = rigOf(o), x = 0, y = 0, ink = mix(multiply(o.skin, '#6a3038'), '#2a1018', 0.35), line = (p, w) => pen(ctx, 1, p, w, ink, [0.3, 0.3]);
+  if (o.expression === rig.drawn) return;
+  ctx.save();
+  ctx.translate(...rig.mouth);
+  ctx.scale(rig.wide, 1);
+  if (o.expression === 'smile') line([-27, -3, -12, 4, 12, 4, 27, -3], 3);
   if (o.expression === 'neutral') line([x - 24, y, x - 9, y + 1.5, x + 9, y + 1.5, x + 24, y], 3);
   if (o.expression === 'serious') line([x - 23, y + 3, x - 9, y - 2, x + 9, y - 2, x + 23, y + 3], 3.2);
   if (o.expression === 'surprised') path(ctx, ellipse(x, y + 3, 11, 14), { fill: '#a8434f', stroke: ink, width: 2.4 });
@@ -98,6 +115,7 @@ function mouth(ctx, o) {
     ctx.restore();
     path(ctx, lips, { stroke: ink, width: 2.2 });
   }
+  ctx.restore();
 }
 
 const pixels = async (url) => {
@@ -123,13 +141,17 @@ export function paint(ctx, character, [art, mask]) {
   ctx.clearRect(0, 0, SIZE, SIZE);
   ctx.lineCap = ctx.lineJoin = 'round';
   background(ctx, o);
+  // Only the middle changes its width; the sides fill up, so the shoulders still reach the edge.
+  const wide = 1 + (o.faceWidth - 1) * 0.6, half = 320, side = SIZE / 2 - half, to = Math.round(half * wide), rest = SIZE / 2 - to;
+  ctx.drawImage(layer, 0, 0, side, SIZE, 0, 0, rest, SIZE);
+  ctx.drawImage(layer, side, 0, half * 2, SIZE, rest, 0, to * 2, SIZE);
+  ctx.drawImage(layer, SIZE - side, 0, side, SIZE, SIZE - rest, 0, rest, SIZE);
   ctx.translate(SIZE / 2, 0);
-  ctx.scale(1 + (o.faceWidth - 1) * 0.6, 1);
+  ctx.scale(to / half, 1);
   ctx.translate(-SIZE / 2, 0);
-  ctx.drawImage(layer, 0, 0);
   mouth(ctx, o);
-  ctx.translate(SIZE / 2, 403 - EYE * 1.34);
+  ctx.translate(SIZE / 2, rigOf(o).eyes[0][1] - EYE * 1.34);
   ctx.scale(1.34, 1.34);
-  glasses(ctx, { ...o, faceWidth: 1 });
+  glasses(ctx, { ...o, type: 'female', faceWidth: 1 });
   ctx.restore();
 }
